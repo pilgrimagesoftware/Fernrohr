@@ -20,8 +20,9 @@ notice it until they click in the window.
     its dialog is presented;
   - a connection waiting for manual-tunnel confirmation (the "connect your VPN" case,
     Fernrohr-App#514), now going through the registry;
-  - a context that needs the user to sign in again: credential refresh after a 401 failed, so its
-    watches stay paused.
+  - a context that needs the user to sign in again: credential refresh after a 401 failed, or is
+    still running after 10 s (an exec plugin waiting for a browser sign-in), so its watches stay
+    paused.
 - Clicking a notification activates Fernrohr and focuses the window or dialog that needs the
   user. Clicking a stale one only activates the app.
 - macOS: a `UNUserNotificationCenter` backend with a delegate, so clicks are reported. A build
@@ -71,8 +72,12 @@ notice it until they click in the window.
   notify until its own dialog is presented.
 - A development build without a bundle identifier keeps the old macOS behavior: it may show
   nothing, and a click never focuses a specific window.
-- Re-authentication only notifies after Fernrohr's own credential refresh has failed. Fernrohr
-  still can't sign in for the user.
+- Re-authentication notifies only after a 401 has started a credential refresh, and only once it
+  has failed or run past 10 s. Fernrohr still can't sign in for the user, and a plugin that's
+  merely slow gets a notification, which is withdrawn when it connects.
+- A click with no Fernrohr window open only brings the app forward. It never reopens the last
+  window with its contexts.
+- Notification text names the context and the request, never an agent's self-reported name.
 - Notifications that the OS or a Focus mode suppresses, and Linux servers that ignore
   `CloseNotification`, stay outside Fernrohr's control. The in-app prompt is always the reliable
   signal.

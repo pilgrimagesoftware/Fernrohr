@@ -5,22 +5,28 @@
 - [ ] 1.1 Add `notify::attention` with `AttentionKey`, `Prompt { title, body, target }`,
   `FocusTarget`, and an `Attention` global with `raise`/`resolve` (design D1). `raise` on a
   pending key is a no-op. Verify with unit tests over a fake backend: one post per key, a
-  repeated `raise` posts nothing, and `resolve` withdraws and forgets the key.
-- [ ] 1.2 Add the "not the active application" check (D2) behind a function that tests can
-  replace. Verify that `raise` while active records the item and posts nothing, and that the
-  item doesn't post later when the app deactivates.
+  repeated `raise` posts nothing, and `resolve` withdraws and forgets the key. Identifiers carry
+  a per-launch nonce, and quitting withdraws every delivered notification (D1). Verify with tests
+  that an identifier with another nonce is ignored and that quit withdraws everything.
+- [ ] 1.2 Add `notify::app_is_active` (D2), with the macOS call in `notify/macos.rs`, behind a
+  function that tests can replace. `raise` takes the caller's `was_active` sample. Verify that
+  `raise` with `was_active` records the item and posts nothing, and that the item doesn't post
+  later when the app deactivates.
 - [ ] 1.3 Replace `notify::post`'s `on_activate` closure with key-based click routing: a
   channel drained by a foreground task that resolves the key's `FocusTarget` at click time (D3).
   Verify with tests for a pending key (target window focused), a closed target window (fallback
-  window), and a resolved key (app activated only).
+  window), a resolved key (app activated only), and no open window (app activated only, no window
+  reopened: the quiet-mode reopen is never called).
 
 ## 2. Platform backends
 
 - [ ] 2.1 Extend `notify::Backend` with keyed `post` and `withdraw`. Keep the test backend
   recording both.
 - [ ] 2.2 macOS: add `notify/macos.rs` on `objc2-user-notifications` (D4). It is used only when
-  `NSBundle::mainBundle().bundleIdentifier()` is `Some`, with a delegate that reports clicks,
-  authorization at first post, and withdrawal by identifier. Unbundled builds and authorization
+  `NSBundle::mainBundle().bundleIdentifier()` is `Some`. The delegate is retained in a GPUI
+  global for the app's lifetime, and its callbacks only send the key over the `Send` channel and
+  call their completion handlers. The authorization result is kept in an atomic, and the first
+  post waits for it on the blocking pool. Withdrawal is by identifier. Unbundled builds and authorization
   errors fall back to the `notify-rust` backend. Add the dependency under
   `cfg(target_os = "macos")` with the `objc2` family's pins. Every `unsafe` gets a `// SAFETY:`
   comment. Verify the bundle-identifier gate with a test for the unbundled path (`cargo test` runs
@@ -33,13 +39,24 @@
 - [ ] 3.1 Manual tunnels: `ui/manual_tunnel::announce` raises `ManualConfirmation(tunnel_id)`
   instead of calling `notify::post`. Resolve the key when the entry is confirmed, cancelled or
   dropped. Verify that two contexts on one tunnel give one post, and that confirming withdraws it.
-- [ ] 3.2 Agent requests: `ui/agent_approval::open` raises `AgentRequest(question.id)` with
-  target `Window(asking_window)`. An answer, the timeout and `withdraw` resolve it. Verify with
-  tests for posting on present, withdrawing on each way the request ends, and no post while the
-  app is active.
-- [ ] 3.3 Re-authentication: raise `Reauth(context)` when `handle_unauthorized`'s refresh or
-  probe fails. Resolve it on resume and on disconnect (D6). Verify with a mocked unauthorized
-  probe: two failures give one post, and a successful refresh withdraws it.
+- [ ] 3.2 Agent requests: `ui/agent_approval::open` samples `app_is_active` as its first
+  statement, before `ensure_main_window` and `activate_window` (D2), and raises
+  `AgentRequest(question.id)` with that sample and target `Window(asking_window)`. The text names
+  the context and action, never the agent's client name. An answer, the timeout and `withdraw`
+  resolve it. Verify with tests:
+  - background at entry, even with quiet mode reopening and activating a window: one post;
+  - active at entry: no post;
+  - withdrawal on each way the request ends;
+  - the body has no client name.
+- [ ] 3.3 Re-authentication (D6): in `handle_unauthorized`'s drain, raise `Reauth(context)` on
+  `ConnectionState::Failed(_)` or when the stream ends without `Connected`. Also raise it from a
+  `consts::REAUTH_NOTIFY_AFTER` (10 s) timer if no `Connected` has arrived by then. Resolve in
+  `refresh_client` and when the session is removed. Verify with a mocked refresh stream:
+  - a failure posts once;
+  - a stream ending without `Connected` posts once;
+  - a stalled stream posts after the timeout, and connecting afterwards withdraws it;
+  - a quick success posts nothing;
+  - a second 401 during a refresh posts nothing new.
 
 ## 4. Setting and commands
 

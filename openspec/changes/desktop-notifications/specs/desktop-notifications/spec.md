@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Activating a notification focuses the app
-Activating a Fernrohr notification SHALL bring Fernrohr to the front and focus the window or dialog that needs the user for its pending item. If that window has closed, a window holding the item's context, or else the active main window, SHALL be focused. Activating the notification of an item that has already been resolved SHALL only bring Fernrohr to the front.
+Activating a Fernrohr notification SHALL bring Fernrohr to the front and focus the window or dialog that needs the user for its pending item. If that window has closed, an open window holding the item's context, or else the active main window, SHALL be focused; with no window open, Fernrohr SHALL only come to the front and SHALL NOT reopen a window. Activating the notification of an item that has already been resolved SHALL only bring Fernrohr to the front.
 
 #### Scenario: Click the notification
 - **WHEN** the user clicks a Fernrohr notification on a platform that reports activation
@@ -20,7 +20,7 @@ Activating a Fernrohr notification SHALL bring Fernrohr to the front and focus t
 ## ADDED Requirements
 
 ### Requirement: Conditions that notify
-The application SHALL raise a pending item, eligible for one desktop notification, when an agent's request awaiting approval is presented, when a connection starts waiting for manual-tunnel confirmation, and when a context needs the user to sign in again because refreshing its credentials after an authorization failure did not succeed. Each notification SHALL name the context or tunnel and what the user needs to do.
+The application SHALL raise a pending item, eligible for one desktop notification, when an agent's request awaiting approval is presented, when a connection starts waiting for manual-tunnel confirmation, and when a context needs the user to sign in again because refreshing its credentials after an authorization failure failed or has not finished within a short delay. Each notification SHALL name the context or tunnel and what the user needs to do.
 
 #### Scenario: Agent asks to connect
 - **WHEN** an agent's request to connect `cluster-a` is presented while Fernrohr is in the background
@@ -30,12 +30,24 @@ The application SHALL raise a pending item, eligible for one desktop notificatio
 - **WHEN** a request to `cluster-b` is rejected as unauthorized and refreshing its credentials fails while Fernrohr is in the background
 - **THEN** a desktop notification says that `cluster-b` needs the user to sign in again
 
+#### Scenario: Sign-in waiting in the browser
+- **WHEN** refreshing `cluster-b`'s credentials is still waiting for a browser sign-in after the delay, while Fernrohr is in the background
+- **THEN** one desktop notification says that `cluster-b` needs the user to sign in, and it is withdrawn once the refresh connects
+
+#### Scenario: Agent's name stays out of the text
+- **WHEN** an agent that reports itself under some client name asks to connect `cluster-a`
+- **THEN** the notification names `cluster-a` and the request, and not the client name
+
 ### Requirement: Only when Fernrohr is not in front
-The application SHALL post a pending item's notification only if Fernrohr is not the active application when the item is raised. An item raised while Fernrohr is in front SHALL NOT post a notification later.
+The application SHALL post a pending item's notification only if Fernrohr was not the active application when the item arose, judged before Fernrohr brings any window forward for it. An item raised while Fernrohr is in front SHALL NOT post a notification later.
 
 #### Scenario: User is in Fernrohr
 - **WHEN** an agent's request is presented while a Fernrohr window is active
 - **THEN** no desktop notification is posted
+
+#### Scenario: Request brings a window forward
+- **WHEN** an agent's request arrives while another application is active, and Fernrohr opens or activates a window to present it
+- **THEN** a desktop notification is posted for the request
 
 ### Requirement: One notification per pending item
 The application SHALL post at most one notification per pending item, however many times the condition is reported while the item is pending. Several contexts waiting on one manual tunnel SHALL be one item, and repeated authorization failures on one context SHALL be one item.
