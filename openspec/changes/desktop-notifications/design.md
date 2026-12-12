@@ -144,13 +144,6 @@ Both cases use the same key, so they give one notification. `was_active` is samp
 disconnects (session removed). A second 401 while a refresh is in flight raises nothing new. The
 in-app counterpart is the existing Paused capsule, so this adds no new UI state.
 
-### D8. Coordination with Fernrohr-App#520
-
-b520 changes how the request window is activated and dismissed (first click only activates; a
-click outside the sheet never cancels it). This change depends only on `open` sampling
-`was_active` before any activation, and on the request's window handle. Whichever of the two
-lands second keeps the sample as the first statement of `open`.
-
 ### D7. Setting and command
 
 `UiConfig.desktop_notifications: DesktopNotifications::{On, Off}` (default `On`). The setting
@@ -159,6 +152,13 @@ A new Settings section `Notifications` with `settings.show_notifications` holds 
 `notifications.toggle` ("Toggle Desktop Notifications", global, no default binding) flips it.
 Turning it off withdraws delivered notifications and keeps pending items, so turning it back on
 doesn't re-post.
+
+### D8. Coordination with Fernrohr-App#520
+
+b520 changes how the request window is activated and dismissed (first click only activates; a
+click outside the sheet never cancels it). This change depends only on `open` sampling
+`was_active` before any activation, and on the request's window handle. Whichever of the two
+lands second keeps the sample as the first statement of `open`.
 
 ## Risks / Trade-offs
 
