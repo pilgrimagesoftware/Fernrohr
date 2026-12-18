@@ -84,8 +84,9 @@ This change supersedes design decision 4 of the archived `2026-10-02-namespace-s
   today. Ids are assigned only at load and at create, and both go through `NamespaceSets::update`
   on the main thread, so one process can't hand out the same id twice.
 - [An older build re-saves `namespace-sets.toml` without the ids] → On the next upgrade the sets
-  get fresh ids, and panels holding the old ids fall back to their saved lists as static. This
-  stays a limit of downgrading.
+  get fresh ids from 1 again (the high-water mark `last_id` is dropped too). A panel holding an
+  old id falls back to its saved list as static only if no new set took that id; otherwise it
+  follows whichever set now has it. This stays a limit of downgrading.
 - [The `PanelKey` change shifts "focus the existing panel" matching] → A panel switched to a set
   and a static panel with the same names now open as two panels. Tests cover both cases.
 
