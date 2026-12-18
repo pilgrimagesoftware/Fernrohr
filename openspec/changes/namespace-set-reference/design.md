@@ -34,11 +34,17 @@ This change supersedes design decision 4 of the archived `2026-10-02-namespace-s
 
 ## Decisions
 
-1. **A set's identity is a numeric `id`, unique within `namespace-sets.toml`.** A new set gets
-   `max(id) + 1`. A set loaded without an id (every file written before this change, or one edited
-   by hand) gets one at load, and the file is saved back once.
-   *Alternatives:* the name, which can't survive a rename; a UUID, which needs a new dependency
-   and makes a hand-edited file harder to read. A counter is enough for a file one user owns.
+1. **A set's identity is a random UUID (v4) `id`, written as a string in `namespace-sets.toml`.**
+   A new set gets a fresh one. A set loaded without a usable id (every file written before this
+   change, one edited by hand, or one whose `id` isn't a UUID string - a numeric id from an
+   unreleased develop build included) gets one at load, and the file is saved back once. There is
+   no counter and no persisted high-water mark (`last_id`).
+   *Why a UUID:* an earlier draft used a numeric counter (`max(id) + 1` plus `last_id`). The
+   2026-12-18 security pass (App#559) found it overflowed at `u32::MAX` in a hand-edited file, and
+   a counter can hand out a deleted set's id again after a downgrade drops `last_id` (Risks). A
+   random id has no overflow, no reuse and no state to keep; `uuid` was already in the build.
+   *Alternatives:* the name, which can't survive a rename; the counter above. A UUID makes a
+   hand-edited file slightly harder to read, which the set's `name` beside it offsets.
 
 2. **The reference sits beside the namespace list, not in its place.** A panel's saved state gains
    an optional `namespace_set: <id>` next to `namespaces`. The workspace gains a sibling map
@@ -84,9 +90,12 @@ This change supersedes design decision 4 of the archived `2026-10-02-namespace-s
   today. Ids are assigned only at load and at create, and both go through `NamespaceSets::update`
   on the main thread, so one process can't hand out the same id twice.
 - [An older build re-saves `namespace-sets.toml` without the ids] → On the next upgrade the sets
-  get fresh ids from 1 again (the high-water mark `last_id` is dropped too). A panel holding an
-  old id falls back to its saved list as static only if no new set took that id; otherwise it
-  follows whichever set now has it. This stays a limit of downgrading.
+  get fresh random ids, so no panel or context default can find its old id again: each falls
+  back to its saved list as static. None ever follows a different set than the one it was
+  switched to. Re-applying the set re-binds it. This stays a limit of downgrading.
+- [A numeric id from an unreleased develop build] → Read as no id: the set gets a fresh UUID and
+  a panel or context default holding the number restores its saved list as static. Numeric ids
+  never shipped in a release, so there's no migration.
 - [The `PanelKey` change shifts "focus the existing panel" matching] → A panel switched to a set
   and a static panel with the same names now open as two panels. Tests cover both cases.
 
