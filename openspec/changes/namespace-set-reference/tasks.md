@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `id` to `NamespaceSetConfig` (`config/namespaces.rs`): `create` assigns a fresh UUID (first shipped as a counter; see 1.3), `rename` keeps it, and a `find_by_id` lookup is added; verify with unit tests that a rename keeps the id and a new set never reuses an id.
 - [x] 1.2 Give each set loaded without an id one at load (`NamespaceSets::init`) and save once; verify that a pre-change `namespace-sets.toml` fixture loads with unique ids in file order, and that the file written back still parses with the pre-change struct (no `id`).
-- [ ] 1.3 Make set ids random UUID v4 strings and drop `last_id` (Design D1, App#559); verify that a new set gets a UUID, delete + create never reuses an id, a set file without ids or with numeric ids loads without a panic (numeric ids read as missing, so bound panels restore static), and a panel binding survives a rename and a restart.
+- [x] 1.3 Make set ids random UUID v4 strings and drop `last_id` (Design D1, App#559); verify that a new set gets a UUID, delete + create never reuses an id, a set file without ids or with numeric ids loads without a panic (numeric ids read as missing, so bound panels restore static), and a panel binding survives a rename and a restart.
 
 ## 2. Binding in the scope
 
