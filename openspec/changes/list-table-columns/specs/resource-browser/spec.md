@@ -28,7 +28,8 @@ create, update, and delete events from the cluster without the user refreshing.
 
 A resource-browser table's columns SHALL be resizable by dragging a column boundary and
 reorderable by dragging a column header to a new position. A new order SHALL become the kind's order in
-every list of that kind; a new width SHALL affect only that panel.
+every list that follows the kind's choice, except that in a list showing a saved layout's columns it
+SHALL affect only that list. A new width SHALL affect only that panel.
 
 #### Scenario: Resizing a column
 
@@ -114,7 +115,8 @@ in the chooser. Closing the chooser SHALL return focus to the list.
 ### Requirement: Column choices are kept per kind
 
 The application SHALL keep one column choice for each resource kind, identified by API group and kind,
-across contexts, windows and restarts, and SHALL apply it to every open list of that kind. A saved
+across contexts, windows and restarts, and SHALL apply it to every open list of that kind, except one
+showing a saved layout's columns (`saved-panel-layouts`). A saved
 column that a list doesn't have SHALL be ignored there and kept. A column the choice doesn't mention
 SHALL be shown in its default place.
 

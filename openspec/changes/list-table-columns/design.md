@@ -9,9 +9,9 @@ See [proposal.md](proposal.md).
 
 ## Goals / Non-Goals
 
-**Goals:** one column choice per kind, the same everywhere, reachable from keyboard and mouse.
+**Goals:** one column choice per kind, the same everywhere but in a saved layout's lists, reachable from keyboard and mouse.
 
-**Non-Goals:** widths per kind, different columns per context or panel, custom or `-o wide` columns,
+**Non-Goals:** widths per kind, different columns per context, custom or `-o wide` columns,
 tables inside detail panels.
 
 ## Decisions
@@ -43,20 +43,36 @@ sort, so the column it falls back to must be visible. Events have no Name column
 *Alternative:* pin Object for events, as the identifying column. Rejected: hiding Last Seen would then
 leave the default sort with no header to show it.
 
-### D4. The kind's choice beats a saved layout
+### D4. A saved layout beats the kind's choice
 
-Order comes from the kind's choice if it has one, else from the panel's saved layout, else the
-defaults. So nothing moves on upgrade until the user first changes a kind's columns. Widths still come
-from the layout. Reset saves an empty choice (`order` and `hidden` both empty) instead of removing the
-entry, so an old layout's order doesn't come back.
+Decided by the user on 2027-01-01. A list panel is in one of two states:
 
-*Alternative:* the layout wins. Rejected: restored panels are most panels, so a choice would seem not
-to carry over, which is what #595 asks for.
+- **Follows its kind** (the normal state): it shows the kind's choice, live.
+- **Has its own columns**: it came from a saved layout that holds columns for it. It shows those, and a
+  change to the kind's choice doesn't reach it.
+
+Loading a saved layout gives every list whose state holds `columns` its own columns. Restoring the last
+session doesn't: a relaunch keeps each panel in the state it was in, so an ordinary panel still follows
+its kind. Both use the same `dump`, so the panel state also records which state the panel was in, and
+only the layout load ignores that mark.
+
+All four lists save `columns` (order, hidden, widths where they save them today). A layout saved before
+this change holds an order for generic object lists only: those lists take that order with nothing
+hidden, and Pods, events and Helm Releases follow their kind. A panel Add doesn't duplicate is left as
+it is.
+
+A session saved before this change has no mark. Its generic lists keep a dragged order until their kind
+has a choice, so nothing moves on upgrade.
+
+*Alternative:* the kind's choice wins. Rejected by the user: a layout should come back as it was saved.
 
 ### D5. Changes apply live
 
-A change from the chooser or a header drag updates the app-wide choice, and every open list of that
-kind follows. Restoring a panel or loading a layout never records a choice.
+In a list that follows its kind, a change from the chooser or a header drag updates the app-wide
+choice, and every other list that follows the kind shows it. In a list with its own columns, it changes
+that list only, and the chooser says so. There, Reset drops the list's own columns, so it follows its
+kind again; in a list that follows its kind, Reset restores the kind's defaults. Restoring a panel or
+loading a layout never records a choice.
 
 ### D6. Sort and filter
 
@@ -80,3 +96,5 @@ column's checkbox is disabled and says why. Each action is a registered command 
   aren't searched.
 - [Four tables with four column types] -> One shared function works on ids; each table maps its own.
 - [A drag now has a wider effect] -> The docs say so, and Reset undoes all of it.
+- [A user edits the kind's columns and a layout's list doesn't follow] -> The chooser says the list has
+  its layout's columns, and that Reset makes it follow the kind.

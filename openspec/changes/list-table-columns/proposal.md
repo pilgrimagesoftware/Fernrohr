@@ -13,16 +13,17 @@ order. The next panel, context or launch starts over.
 - The choice is saved once per resource kind. It applies at once to every open list of that kind, in
   every context and window, and after a restart.
 - Dragging a header changes the same per-kind order.
-- A saved layout no longer decides column order once its kind has a choice. It keeps widths, where
-  the list saves them today.
+- A saved layout overrides that choice: its lists open with the columns saved in it. Every list now
+  saves its columns with a layout, hidden ones included.
 
 ### Limits on the user
 
 1. Name can't be hidden. In the events browser, Last Seen can't be.
-2. One choice per kind: two panels, contexts or saved layouts can't show the same kind differently.
-3. Dragging a header now moves that column in every list of the kind.
-4. A kind's choice overrides the column order in layouts saved earlier. Reset gives the defaults, not
-   that older order.
+2. One choice per kind: contexts and panels can't differ, except lists loaded from a saved layout.
+3. Dragging a header moves that column in every list of the kind; in a list with a layout's columns,
+   only there.
+4. A list loaded from a layout ignores later changes to its kind's choice until it is reset. Changes
+   made in it reach the layout only when the layout is saved again.
 5. Hiding the sorted column returns that list to its default sort. A hidden column can't be sorted by.
 6. The filter and search boxes don't match text in hidden columns.
 7. Only columns Fernrohr already offers can be chosen: no custom columns, and no CRD columns that
