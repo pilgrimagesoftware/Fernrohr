@@ -13,7 +13,8 @@ create, update, and delete events from the cluster without the user refreshing.
 #### Scenario: Initial population
 
 - **WHEN** a Pods panel opens against a connected cluster
-- **THEN** the table lists the current Pods with at least name, namespace, ready count, status, restarts, and age
+- **THEN** the table lists the current Pods, by default with at least name, namespace, ready count,
+  status, restarts, and age
 
 #### Scenario: Live create and delete
 
@@ -97,7 +98,9 @@ default column order, ascending. A table SHALL always be sorted.
 ### Requirement: Columns are resizable and reorderable
 
 A resource-browser table's columns SHALL be resizable by dragging a column boundary and
-reorderable by dragging a column header to a new position.
+reorderable by dragging a column header to a new position. A new order SHALL become the kind's order in
+every list that follows the kind's choice, except that in a list showing a saved layout's columns it
+SHALL affect only that list. A new width SHALL affect only that panel.
 
 #### Scenario: Resizing a column
 
@@ -109,6 +112,12 @@ reorderable by dragging a column header to a new position.
 - **WHEN** the user drags a column header to a new position
 - **THEN** the table's column order reflects the new position, and each cell still shows the
   value for its own column, not the column now in that visual slot
+
+#### Scenario: A drag carries over
+
+- **WHEN** the user drags Node ahead of Status in a Pods table while another context's Pods table is
+  open
+- **THEN** both tables show Node ahead of Status, and so does a Pods table opened later
 
 ### Requirement: List panel titles use the kind's plural form
 
@@ -328,10 +337,11 @@ and full keyboard operation.
 
 ### Requirement: List columns follow the kind
 
-Every list panel SHALL show Name and Age, and Namespace for a namespaced kind. A kind with no
+Every list panel SHALL always show Name and, by default, Age, and Namespace for a namespaced kind. A kind with no
 kind-specific columns SHALL show only these base columns, plus the condition-derived Ready and
 Message columns once its objects report conditions. Pods keep the columns their existing
-requirement defines.
+requirement defines. These, and the columns any other requirement gives a kind, are its default
+columns: the user MAY hide any of them except Name.
 
 #### Scenario: A Services list shows service columns
 
@@ -506,8 +516,8 @@ connection.
 ### Requirement: The namespace scope indicator names a matching set
 
 A namespaced panel's namespace scope indicator SHALL show a saved namespace set's name when the
-panel's scope is an include set whose namespaces are exactly that set's namespaces. Otherwise the
-indicator SHALL read as before, as a count of included namespaces or as "all namespaces".
+panel is switched to that set. A panel whose scope is a static list SHALL read as before, as a count
+of included namespaces or as "all namespaces", even when its namespaces match a saved set.
 
 #### Scenario: A switched panel names its set
 
@@ -516,16 +526,16 @@ indicator SHALL read as before, as a count of included namespaces or as "all nam
 
 #### Scenario: A hand-built scope reads as a count
 
-- **WHEN** the user builds an include set of `team-a` and `team-b` by hand and no saved set has
-  exactly those namespaces
-- **THEN** the panel's namespace indicator reads as a count, not a set name
+- **WHEN** the user builds an include set of `team-a` and `team-b` by hand
+- **THEN** the panel's namespace indicator reads as a count, not a set name, whether or not a saved
+  set has exactly those namespaces
 
 #### Scenario: An edited set no longer matches
 
 - **WHEN** a panel is switched to `team-workloads` containing `team-a`, and the user then adds
   `team-c` to that set
-- **THEN** the panel's namespace indicator reads as a count, while the set itself shows three
-  namespaces
+- **THEN** the panel's namespace indicator still reads `team-workloads`, and the panel is scoped to
+  `team-a` and `team-c`
 
 ### Requirement: Quick look at a selected pod
 
@@ -763,17 +773,6 @@ Secrets (count); RoleBinding and ClusterRoleBinding - Role, Subjects.
 - **WHEN** a Nodes list panel is open
 - **THEN** each row also shows the Node's status, roles, version and internal IP
 
-### Requirement: A panel switched to a namespace set keeps its namespaces
-
-Because a panel stores the namespaces it was switched to rather than a reference to the set,
-deleting or editing a namespace set SHALL leave an already-switched panel's scope and indicator
-unchanged until the panel is switched to a set again.
-
-#### Scenario: The set is edited after switching
-
-- **WHEN** a panel is switched to `team-workloads` containing `team-a` and `team-b`, and the user then adds `team-c` to that set
-- **THEN** the panel's scope is still `team-a` and `team-b`
-
 ### Requirement: A quick look opens the pod's details
 
 The quick look popover SHALL offer an Open Details action, by button and by Enter, that opens the
@@ -989,3 +988,82 @@ be an `alt`-click on the row and an Open in New Panel item in the row's context 
 #### Scenario: Typing is not intercepted
 - **WHEN** a list panel's filter field has focus and the user presses `shift-enter`
 - **THEN** no panel opens
+
+### Requirement: The user chooses a list's columns
+
+A list panel (Pods, any other kind's list, and Helm Releases) SHALL let the user show, hide and reorder
+its columns, and reset them to the kind's defaults. Changes SHALL apply as they are made. Name SHALL
+always be shown. The chooser SHALL list every column the list currently has, shown or hidden.
+
+#### Scenario: Hiding a column
+
+- **WHEN** the user hides IP in a Pods list's column chooser
+- **THEN** the Pods list no longer shows IP, and the chooser still lists it, unchecked
+
+#### Scenario: Name stays
+
+- **WHEN** the user tries to hide Name in the chooser
+- **THEN** it stays shown, and the chooser says it is always shown
+
+#### Scenario: Reset
+
+- **WHEN** the user has hidden and moved Services columns and chooses Reset
+- **THEN** every Services list shows the default columns in their default order
+
+### Requirement: The column chooser works from the keyboard and the mouse
+
+Opening the chooser, showing or hiding a column, moving a column, resetting and closing SHALL each have
+a keyboard route and a mouse route. Each SHALL be a registered, rebindable command, with its key shown
+in the chooser. Closing the chooser SHALL return focus to the list.
+
+#### Scenario: Keyboard only
+
+- **WHEN** a Pods list has focus and the user opens the chooser, moves to Node, hides it, moves Status
+  up and closes the chooser, using only keys
+- **THEN** the list shows the change and has focus
+
+#### Scenario: Mouse only
+
+- **WHEN** the user does the same with clicks, starting from the panel's columns button
+- **THEN** the result is the same
+
+### Requirement: Column choices are kept per kind
+
+The application SHALL keep one column choice for each resource kind, identified by API group and kind,
+across contexts, windows and restarts, and SHALL apply it to every open list of that kind, except one
+showing a saved layout's columns (`saved-panel-layouts`). A saved
+column that a list doesn't have SHALL be ignored there and kept. A column the choice doesn't mention
+SHALL be shown in its default place.
+
+#### Scenario: Another context and a restart
+
+- **WHEN** the user hides Node in a Pods list for `cluster-a`, opens Pods for `cluster-b`, and
+  relaunches the application
+- **THEN** every Pods list shows no Node column
+
+#### Scenario: A custom resource differs between clusters
+
+- **WHEN** the user hides a CRD's Phase column, then moves a column in a list for a cluster whose CRD
+  has no Phase column
+- **THEN** that list shows the columns it has, and Phase is still hidden where it exists
+
+#### Scenario: A later release adds a column
+
+- **WHEN** a kind with a saved choice gains a column in an application update
+- **THEN** the new column is shown after the column that precedes it by default
+
+### Requirement: Hidden columns are left out of sorting and filtering
+
+A list SHALL NOT be sorted by a hidden column or match its filter against one. Hiding the column a list
+is sorted by SHALL return that list to its default sort, without erasing the kind's remembered sort.
+
+#### Scenario: Hiding the sorted column
+
+- **WHEN** a Pods list is sorted by Restarts and the user hides Restarts
+- **THEN** the list sorts by Name ascending, with the indicator on the Name header
+
+#### Scenario: Filtering on hidden text
+
+- **WHEN** Node is hidden and the user filters a Pods list by a node's name that no shown column
+  contains
+- **THEN** no row matches

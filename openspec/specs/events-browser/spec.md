@@ -50,11 +50,16 @@ all at once, and SHALL persist with the panel.
 
 ### Requirement: Events can be searched
 The events browser SHALL provide a search box that matches the visible columns, including the
-message, by default, using the same search box and behaviour as other list panels.
+message while its column is shown, by default, using the same search box and behaviour as other list
+panels. Text in a hidden column SHALL NOT match.
 
 #### Scenario: Searching messages
 - **WHEN** the user searches for `ImagePullBackOff`
 - **THEN** only events whose visible columns contain it remain, with a match count
+
+#### Scenario: The message column is hidden
+- **WHEN** the user has hidden Message and searches for text that only messages contain
+- **THEN** no event matches
 
 ### Requirement: Events lead to their objects
 The involved object of every event SHALL be a link that opens that object's detail panel, and the
@@ -97,3 +102,15 @@ The events browser SHALL show the same delayed loading indicator, empty state, a
 #### Scenario: Loading events
 - **WHEN** an events browser opens and its first list takes several seconds
 - **THEN** it shows "Loading events…" with a spinner, and then a count of events received so far, until the list completes
+
+### Requirement: The events browser's columns can be chosen
+The events browser SHALL offer the same column chooser as other list panels, with one choice for all
+events browsers. Last Seen SHALL always be shown, because the default sort uses it.
+
+#### Scenario: Hiding a column
+- **WHEN** the user hides Source in an events browser and opens one for another context
+- **THEN** neither shows Source
+
+#### Scenario: Last Seen stays
+- **WHEN** the user tries to hide Last Seen in the chooser
+- **THEN** it stays shown, and the chooser says it is always shown
