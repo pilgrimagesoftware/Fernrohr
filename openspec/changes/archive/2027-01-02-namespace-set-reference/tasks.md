@@ -33,7 +33,7 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Run the App gate (`cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`), then do a manual pass in the packaged app: switch a panel to a set, add namespaces to the set, restart, and check that the panel shows the set with its new namespaces.
+- [x] 6.1 Run the App gate (`cargo fmt -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`), then do a manual pass in the packaged app: switch a panel to a set, add namespaces to the set, restart, and check that the panel shows the set with its new namespaces.
 
 ## Workflow follow-up
 
